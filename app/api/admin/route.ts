@@ -58,7 +58,8 @@ export async function POST(request: Request) {
     } else if (action === 'saveChannel') {
       const row={channel_id:String(body.channel_id||'').trim(),channel_name:body.channel_name||null,invite_url:body.invite_url||null,is_active:body.is_active!==false};
       if(!row.channel_id) throw new Error('Channel ID or @username is required.');
-      const r=body.id?await db.from('xvault_task_channels').update(row).eq('id',body.id).select().single():await db.from('xvault_task_channels').insert(row).select().single(); if(r.error) throw r.error; result=r.data;
+      const channelId=typeof body.id==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.id) ? body.id : null;
+      const r=channelId?await db.from('xvault_task_channels').update(row).eq('id',channelId).select().single():await db.from('xvault_task_channels').insert(row).select().single(); if(r.error) throw r.error; result=r.data;
     } else if (action === 'channelActive') {
       const r=await db.from('xvault_task_channels').update({is_active:!!body.is_active}).eq('id',body.id).select().single(); if(r.error) throw r.error; result=r.data;
     } else if (action === 'mapChannel') {
