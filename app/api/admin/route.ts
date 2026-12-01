@@ -27,9 +27,13 @@ export async function GET(request: Request) {
       return NextResponse.json({items:data||[], mappings:maps||[]});
     }
     if (section === 'channels') {
-      const {data,error}=await db.from('xvault_task_channels').select('*').order('created_at',{ascending:false}); if(error) throw error;
-      const {data:maps,error:mapError}=await db.from('xvault_video_task_channels').select('video_code,task_channel_id'); if(mapError) throw mapError;
-      return NextResponse.json({items:data||[], mappings:maps||[]});
+      const [channels,videos,maps]=await Promise.all([
+        db.from('xvault_task_channels').select('*').order('created_at',{ascending:false}),
+        db.from('xvault_videos').select('video_code,caption,is_active').order('created_at',{ascending:false}),
+        db.from('xvault_video_task_channels').select('video_code,task_channel_id')
+      ]);
+      if(channels.error) throw channels.error; if(videos.error) throw videos.error; if(maps.error) throw maps.error;
+      return NextResponse.json({items:channels.data||[],videos:videos.data||[],mappings:maps.data||[]});
     }
     if (section === 'users') { const {data,error}=await db.from('xvault_users').select('*').order('last_seen_at',{ascending:false}).limit(500); if(error) throw error; return NextResponse.json({items:data||[]}); }
     if (section === 'deliveries') { const {data,error}=await db.from('xvault_deliveries').select('*').order('delivered_at',{ascending:false}).limit(500); if(error) throw error; return NextResponse.json({items:data||[]}); }
